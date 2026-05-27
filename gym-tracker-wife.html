@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#faf8f5">
+<title>Gym Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700&family=Nunito+Sans:wght@400;500;600&display=swap');
+
+  :root {
+    --bg: #faf8f5;
+    --surface: #ffffff;
+    --surface2: #f3f0ec;
+    --border: rgba(0,0,0,0.07);
+    --border2: rgba(0,0,0,0.13);
+    --text: #1a1714;
+    --muted: #7a7470;
+    --faint: #b0aba6;
+
+    --glutes: #c4617a;
+    --glutes-bg: rgba(196,97,122,0.10);
+    --glutes-light: #f9eaee;
+
+    --core: #e0874a;
+    --core-bg: rgba(224,135,74,0.10);
+    --core-light: #fdf1e8;
+
+    --arms: #6a8fca;
+    --arms-bg: rgba(106,143,202,0.10);
+    --arms-light: #edf2fa;
+
+    --done: #7db87a;
+    --done-bg: rgba(125,184,122,0.13);
+
+    --radius: 16px;
+    --radius-sm: 10px;
+    --radius-xs: 7px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Nunito Sans', sans-serif;
+    font-size: 16px;
+    min-height: 100vh;
+  }
+
+  /* TOPBAR */
+  .topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(250,248,245,0.93);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 18px 12px;
+  }
+  .topbar-inner { display: flex; align-items: center; justify-content: space-between; }
+  .app-title {
+    font-family: 'Nunito', sans-serif;
+    font-size: 18px; font-weight: 700; color: var(--text); letter-spacing: -0.3px;
+  }
+  .app-title small { font-size: 13px; font-weight: 400; color: var(--muted); margin-left: 6px; }
+  .export-btn {
+    background: var(--surface); border: 1px solid var(--border2);
+    color: var(--muted); border-radius: var(--radius-sm);
+    padding: 8px 13px; font-size: 13px; font-family: 'Nunito Sans', sans-serif;
+    cursor: pointer; display: flex; align-items: center; gap: 5px; font-weight: 500;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .export-btn:active { opacity: 0.6; }
+
+  /* DAY TABS */
+  .day-tabs {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px; padding: 16px 18px 10px;
+  }
+  .day-tab {
+    padding: 13px 6px 11px; border-radius: var(--radius);
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--muted); font-size: 14px; font-weight: 600;
+    font-family: 'Nunito', sans-serif;
+    cursor: pointer; text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    transition: all 0.15s;
+  }
+  .day-tab .tab-icon { font-size: 22px; }
+  .day-tab.glutes.active { background: var(--glutes-light); border-color: var(--glutes); color: var(--glutes); }
+  .day-tab.core.active { background: var(--core-light); border-color: var(--core); color: var(--core); }
+  .day-tab.arms.active { background: var(--arms-light); border-color: var(--arms); color: var(--arms); }
+
+  /* SESSION META */
+  .session-meta {
+    padding: 8px 18px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .session-badge {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.07em;
+    text-transform: uppercase; padding: 5px 12px;
+    border-radius: 20px; font-family: 'Nunito', sans-serif;
+  }
+  .glutes .session-badge { background: var(--glutes-bg); color: var(--glutes); }
+  .core .session-badge { background: var(--core-bg); color: var(--core); }
+  .arms .session-badge { background: var(--arms-bg); color: var(--arms); }
+  .session-date { font-size: 13px; color: var(--muted); }
+
+  /* PROGRESS */
+  .progress-bar-wrap { padding: 0 18px 16px; }
+  .progress-label { font-size: 12px; color: var(--faint); margin-bottom: 7px; display: flex; justify-content: space-between; }
+  .progress-track { background: var(--surface2); border-radius: 6px; height: 6px; }
+  .progress-fill { height: 6px; border-radius: 6px; transition: width 0.35s; }
+  .glutes-fill { background: var(--glutes); }
+  .core-fill { background: var(--core); }
+  .arms-fill { background: var(--arms); }
+
+  /* SECTION LABEL */
+  .section-divider {
+    padding: 6px 18px 8px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--faint);
+    font-family: 'Nunito', sans-serif;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-divider::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  /* MACHINE CARDS */
+  .machines { padding: 0 18px; }
+  .machine-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+  }
+  .machine-head {
+    padding: 13px 14px 11px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+  }
+  .machine-name-wrap { flex: 1; min-width: 0; }
+  .machine-name { font-size: 15px; font-weight: 600; color: var(--text); line-height: 1.3; font-family: 'Nunito', sans-serif; }
+  .muscle-pill {
+    display: inline-block; margin-top: 4px;
+    font-size: 11px; color: var(--muted);
+    background: var(--surface2); padding: 3px 9px;
+    border-radius: 20px; font-weight: 500;
+  }
+  .focus-tag {
+    display: inline-block; margin-top: 4px; margin-left: 4px;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.05em;
+    padding: 2px 7px; border-radius: 20px;
+  }
+  .tag-primary { background: var(--glutes-bg); color: var(--glutes); }
+  .tag-core { background: var(--core-bg); color: var(--core); }
+  .tag-arms { background: var(--arms-bg); color: var(--arms); }
+
+  .add-set-btn {
+    background: var(--surface2); border: 1px solid var(--border2);
+    color: var(--muted); border-radius: var(--radius-xs);
+    padding: 7px 11px; font-size: 13px; font-family: 'Nunito Sans', sans-serif;
+    cursor: pointer; white-space: nowrap; flex-shrink: 0; font-weight: 600;
+  }
+  .add-set-btn:active { opacity: 0.6; }
+
+  .sets-head {
+    display: grid; grid-template-columns: 34px 1fr 1fr 56px 40px;
+    gap: 6px; padding: 8px 14px 6px;
+    font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .sets-head span { text-align: center; }
+  .set-row {
+    display: grid; grid-template-columns: 34px 1fr 1fr 56px 40px;
+    gap: 6px; align-items: center;
+    padding: 5px 14px;
+    border-top: 1px solid var(--border);
+  }
+  .set-num { font-size: 13px; color: var(--faint); text-align: center; font-weight: 600; }
+  .set-input {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-xs); padding: 9px 6px;
+    font-size: 16px; color: var(--text); text-align: center;
+    font-family: 'Nunito Sans', sans-serif; font-weight: 600;
+    width: 100%; -webkit-appearance: none;
+  }
+  .set-input:focus { outline: none; border-color: var(--border2); background: #fff; }
+  .set-input::placeholder { color: var(--faint); font-size: 14px; font-weight: 400; }
+  .last-val {
+    font-size: 11px; color: var(--faint); text-align: center;
+    line-height: 1.35;
+  }
+  .done-toggle {
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 1.5px solid var(--border2);
+    background: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; margin: 0 auto; transition: all 0.15s;
+  }
+  .done-toggle.done { background: var(--done-bg); border-color: var(--done); }
+  .done-toggle:active { transform: scale(0.88); }
+
+  .remove-row-btn {
+    display: flex; align-items: center; gap: 5px;
+    margin: 5px 14px 9px;
+    font-size: 12px; color: var(--faint);
+    background: none; border: none; cursor: pointer;
+    font-family: 'Nunito Sans', sans-serif; padding: 0; font-weight: 500;
+  }
+  .remove-row-btn:active { color: #c05555; }
+
+  .machine-notes {
+    margin: 5px 14px 13px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    padding: 9px 12px; font-size: 14px; color: var(--muted);
+    font-family: 'Nunito Sans', sans-serif; width: calc(100% - 28px);
+    resize: none; min-height: 42px; line-height: 1.5;
+  }
+  .machine-notes:focus { outline: none; border-color: var(--border2); color: var(--text); }
+
+  /* SESSION NOTES */
+  .session-notes-wrap { padding: 4px 18px 18px; }
+  .section-label {
+    font-size: 11px; font-weight: 700; color: var(--faint);
+    text-transform: uppercase; letter-spacing: 0.07em;
+    margin-bottom: 8px; font-family: 'Nunito', sans-serif;
+  }
+  .session-notes {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 14px;
+    font-size: 15px; color: var(--muted); font-family: 'Nunito Sans', sans-serif;
+    resize: none; min-height: 70px; line-height: 1.6;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .session-notes:focus { outline: none; border-color: var(--border2); color: var(--text); }
+
+  /* HISTORY */
+  .history-section { padding: 0 18px 36px; }
+  .history-toggle-btn {
+    width: 100%; text-align: left;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 16px;
+    color: var(--muted); font-size: 14px; font-family: 'Nunito Sans', sans-serif;
+    cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px; font-weight: 500;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .history-toggle-btn:active { opacity: 0.7; }
+  .history-entries { display: none; }
+  .history-entries.open { display: block; }
+  .history-entry {
+    border-left: 2.5px solid var(--border2);
+    padding: 10px 14px; margin-bottom: 10px;
+  }
+  .history-entry-date { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 5px; font-family: 'Nunito', sans-serif; }
+  .history-entry-body { font-size: 13px; color: var(--muted); line-height: 1.8; }
+  .history-entry-notes { font-size: 12px; color: var(--faint); font-style: italic; margin-top: 4px; }
+  .no-history { font-size: 13px; color: var(--faint); padding: 10px 0; }
+
+  /* SAVE INDICATOR */
+  .save-indicator {
+    position: fixed; bottom: 22px; right: 18px;
+    background: var(--surface); border: 1px solid var(--border2);
+    border-radius: 20px; padding: 8px 14px;
+    font-size: 12px; color: var(--muted); font-weight: 500;
+    opacity: 0; transition: opacity 0.3s;
+    pointer-events: none; z-index: 200;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  }
+  .save-indicator.show { opacity: 1; }
+
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  input[type=number] { -moz-appearance: textfield; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="app-title">My Gym Tracker <small>✨</small></div>
+    <button class="export-btn" onclick="downloadLog()">⬇ Export</button>
+  </div>
+</div>
+
+<div class="day-tabs">
+  <button class="day-tab glutes" id="tab-glutes" onclick="switchDay('glutes')">
+    <span class="tab-icon">🍑</span> Glutes
+  </button>
+  <button class="day-tab core" id="tab-core" onclick="switchDay('core')">
+    <span class="tab-icon">🔥</span> Core
+  </button>
+  <button class="day-tab arms" id="tab-arms" onclick="switchDay('arms')">
+    <span class="tab-icon">💪</span> Arms & Back
+  </button>
+</div>
+
+<div id="sessionView"></div>
+<div class="save-indicator" id="saveIndicator">Saved ✓</div>
+
+<script>
+const PLAN = {
+  glutes: {
+    label: 'Glutes & Legs',
+    sections: [
+      {
+        title: 'Main Focus — Glutes',
+        machines: [
+          { id: 'hip_thrust', name: 'Hip Thrust Machine', muscle: 'Glutes', tag: 'primary', tagLabel: '★ Priority' },
+          { id: 'glute_kickback', name: 'Cable Glute Kickback', muscle: 'Glutes', tag: 'primary', tagLabel: '★ Priority' },
+          { id: 'hip_abductor', name: 'Hip Abductor Machine', muscle: 'Outer Glutes', tag: 'primary', tagLabel: '★ Priority' },
+          { id: 'hip_adductor', name: 'Hip Adductor Machine', muscle: 'Inner Thighs', tag: 'primary', tagLabel: 'Glutes' },
+        ]
+      },
+      {
+        title: 'Supporting — Legs',
+        machines: [
+          { id: 'leg_press', name: 'Leg Press Machine', muscle: 'Quads / Glutes', tag: null },
+          { id: 'leg_curl', name: 'Lying Leg Curl Machine', muscle: 'Hamstrings', tag: null },
+          { id: 'calf_raise', name: 'Seated Calf Raise', muscle: 'Calves', tag: null },
+          { id: 'sumo_db', name: 'Sumo Squat (Dumbbell)', muscle: 'Glutes / Inner Thigh', tag: 'primary', tagLabel: 'Light weight' },
+        ]
+      }
+    ]
+  },
+  core: {
+    label: 'Core & Abs',
+    sections: [
+      {
+        title: 'Main Focus — Core',
+        machines: [
+          { id: 'ab_crunch', name: 'Ab Crunch Machine', muscle: 'Upper Abs', tag: 'core', tagLabel: '★ Priority' },
+          { id: 'cable_crunch', name: 'Cable Crunch (Rope)', muscle: 'Abs', tag: 'core', tagLabel: '★ Priority' },
+          { id: 'oblique_twist', name: 'Rotary Torso Machine', muscle: 'Obliques', tag: 'core', tagLabel: '★ Priority' },
+          { id: 'captain_chair', name: "Captain's Chair Leg Raise", muscle: 'Lower Abs', tag: 'core', tagLabel: '★ Priority' },
+          { id: 'cable_pallof', name: 'Pallof Press (Cable)', muscle: 'Core Stability', tag: 'core', tagLabel: 'Anti-rotation' },
+        ]
+      },
+      {
+        title: 'Supporting — Lower Body',
+        machines: [
+          { id: 'glute_bridge_core', name: 'Glute Bridge (Mat)', muscle: 'Glutes / Core', tag: 'primary', tagLabel: 'Bodyweight' },
+          { id: 'back_ext', name: 'Back Extension Machine', muscle: 'Lower Back / Glutes', tag: null },
+          { id: 'leg_raise_bench', name: 'Bench Leg Raise', muscle: 'Lower Abs', tag: 'core', tagLabel: 'Bodyweight' },
+        ]
+      }
+    ]
+  },
+  arms: {
+    label: 'Arms & Back',
+    sections: [
+      {
+        title: 'Back',
+        machines: [
+          { id: 'lat_pulldown', name: 'Lat Pulldown Machine', muscle: 'Lats', tag: null },
+          { id: 'seated_row', name: 'Seated Cable Row', muscle: 'Mid-Back', tag: null },
+          { id: 'rear_delt_fly', name: 'Rear Delt Fly Machine', muscle: 'Rear Delts / Upper Back', tag: null },
+          { id: 'face_pull', name: 'Face Pull (Cable)', muscle: 'Rear Delts / Posture', tag: null },
+        ]
+      },
+      {
+        title: 'Arms',
+        machines: [
+          { id: 'bicep_curl_machine', name: 'Bicep Curl Machine', muscle: 'Biceps', tag: 'arms', tagLabel: 'Light–moderate' },
+          { id: 'cable_curl', name: 'Cable Bicep Curl', muscle: 'Biceps', tag: 'arms', tagLabel: 'Light–moderate' },
+          { id: 'tricep_pushdown', name: 'Tricep Pushdown (Cable)', muscle: 'Triceps', tag: 'arms', tagLabel: 'Light–moderate' },
+          { id: 'overhead_ext', name: 'Overhead Tricep Extension', muscle: 'Triceps', tag: 'arms', tagLabel: 'Cable or DB' },
+          { id: 'lateral_raise', name: 'Dumbbell Lateral Raise', muscle: 'Shoulders', tag: 'arms', tagLabel: 'Light weight' },
+        ]
+      }
+    ]
+  }
+};
+
+const KEY = 'gym_tracker_wife_v1';
+let state = { currentDay: 'glutes', sessions: {}, historyOpen: {} };
+
+function load() {
+  try { const s = localStorage.getItem(KEY); if (s) Object.assign(state, JSON.parse(s)); } catch(e) {}
+}
+let saveTimer;
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e) {}
+  clearTimeout(saveTimer);
+  const el = document.getElementById('saveIndicator');
+  el.classList.add('show');
+  saveTimer = setTimeout(() => el.classList.remove('show'), 1500);
+}
+
+function todayKey() { return new Date().toISOString().slice(0,10); }
+function sessionKey(day, date) { return day + '_' + date; }
+
+function getAllMachines(day) {
+  return PLAN[day].sections.flatMap(s => s.machines);
+}
+
+function getSession(day, date) {
+  const k = sessionKey(day, date);
+  if (!state.sessions[k]) {
+    state.sessions[k] = {
+      day, date, notes: '',
+      machines: getAllMachines(day).map(m => ({
+        id: m.id, notes: '',
+        sets: [{ weight: '', reps: '', done: false }]
+      }))
+    };
+  }
+  return state.sessions[k];
+}
+
+function getLastEntry(day, today, machineId, setIndex) {
+  const past = Object.keys(state.sessions)
+    .filter(k => k.startsWith(day + '_') && !k.endsWith(today))
+    .sort().reverse();
+  for (const k of past) {
+    const m = state.sessions[k].machines.find(x => x.id === machineId);
+    if (m && m.sets[setIndex] && (m.sets[setIndex].weight || m.sets[setIndex].reps)) {
+      return (m.sets[setIndex].weight || '?') + 'kg\n×' + (m.sets[setIndex].reps || '?');
+    }
+  }
+  return null;
+}
+
+function renderTabs() {
+  ['glutes','core','arms'].forEach(d => {
+    const el = document.getElementById('tab-' + d);
+    el.className = 'day-tab ' + d + (state.currentDay === d ? ' active' : '');
+  });
+}
+
+function formatDate(dateStr) {
+  const d = new Date(dateStr + 'T12:00:00');
+  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+function getMachineIndex(session, machineId) {
+  return session.machines.findIndex(m => m.id === machineId);
+}
+
+function renderSession() {
+  const day = state.currentDay;
+  const date = todayKey();
+  const session = getSession(day, date);
+  const plan = PLAN[day];
+  const allMachines = getAllMachines(day);
+
+  const totalSets = session.machines.reduce((a,m) => a + m.sets.length, 0);
+  const doneSets = session.machines.reduce((a,m) => a + m.sets.filter(s => s.done).length, 0);
+  const pct = totalSets ? Math.round((doneSets / totalSets) * 100) : 0;
+
+  let html = `
+    <div class="${day}">
+      <div class="session-meta">
+        <span class="session-badge">${plan.label}</span>
+        <span class="session-date">${formatDate(date)}</span>
+      </div>
+      <div class="progress-bar-wrap">
+        <div class="progress-label">
+          <span>Progress</span><span>${doneSets} / ${totalSets} sets done</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill ${day}-fill" style="width:${pct}%"></div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  plan.sections.forEach(section => {
+    html += `<div class="section-divider">${section.title}</div><div class="machines">`;
+
+    section.machines.forEach(mInfo => {
+      const mi = getMachineIndex(session, mInfo.id);
+      const m = session.machines[mi];
+
+      let tagHTML = '';
+      if (mInfo.tag) {
+        tagHTML = `<span class="focus-tag tag-${mInfo.tag}">${mInfo.tagLabel}</span>`;
+      }
+
+      html += `
+        <div class="machine-card">
+          <div class="machine-head">
+            <div class="machine-name-wrap">
+              <div class="machine-name">${mInfo.name}</div>
+              <span class="muscle-pill">${mInfo.muscle}</span>${tagHTML}
+            </div>
+            <button class="add-set-btn" onclick="addSet(${mi})">+ Set</button>
+          </div>
+          <div class="sets-head">
+            <span>#</span><span>kg</span><span>reps</span><span>last</span><span>✓</span>
+          </div>
+      `;
+
+      m.sets.forEach((s, si) => {
+        const last = getLastEntry(day, date, mInfo.id, si);
+        html += `
+          <div class="set-row">
+            <span class="set-num">${si+1}</span>
+            <input class="set-input" type="number" step="0.5" inputmode="decimal"
+              placeholder="—" value="${s.weight}"
+              onchange="updateSet(${mi},${si},'weight',this.value)">
+            <input class="set-input" type="number" inputmode="numeric"
+              placeholder="—" value="${s.reps}"
+              onchange="updateSet(${mi},${si},'reps',this.value)">
+            <span class="last-val">${last || '—'}</span>
+            <button class="done-toggle ${s.done ? 'done' : ''}" onclick="toggleDone(${mi},${si})">
+              ${s.done ? '✓' : '○'}
+            </button>
+          </div>
+        `;
+      });
+
+      if (m.sets.length > 1) {
+        html += `<button class="remove-row-btn" onclick="removeLastSet(${mi})">✕ Remove last set</button>`;
+      }
+
+      html += `
+          <textarea class="machine-notes" rows="1"
+            placeholder="Notes…"
+            onchange="updateMachineNote(${mi},this.value)">${m.notes||''}</textarea>
+        </div>
+      `;
+    });
+
+    html += `</div>`;
+  });
+
+  // Session notes
+  html += `
+    <div class="session-notes-wrap">
+      <div class="section-label">Session notes</div>
+      <textarea class="session-notes" rows="2"
+        placeholder="How did it go? Any PBs? How did you feel?"
+        onchange="updateSessionNote(this.value)">${session.notes||''}</textarea>
+    </div>
+  `;
+
+  // History
+  const histOpen = state.historyOpen[day];
+  const pastKeys = Object.keys(state.sessions)
+    .filter(k => k.startsWith(day + '_') && !k.endsWith(date))
+    .sort().reverse().slice(0, 10);
+
+  let histHTML = '';
+  if (!pastKeys.length) {
+    histHTML = `<p class="no-history">No previous ${plan.label.toLowerCase()} sessions yet. First one is always the hardest! 💪</p>`;
+  } else {
+    histHTML = pastKeys.map(k => {
+      const s = state.sessions[k];
+      const lines = s.machines.map(m => {
+        const mI = allMachines.find(x => x.id === m.id);
+        const filled = m.sets.filter(x => x.weight || x.reps);
+        if (!filled.length) return null;
+        const best = filled.reduce((a,b) => (parseFloat(b.weight)||0) > (parseFloat(a.weight)||0) ? b : a, filled[0]);
+        return `<b>${mI ? mI.name.split(' ')[0] : m.id}</b>: ${best.weight||'?'}kg × ${best.reps||'?'}`;
+      }).filter(Boolean).join('<br>');
+      return `
+        <div class="history-entry">
+          <div class="history-entry-date">${formatDate(s.date)}</div>
+          <div class="history-entry-body">${lines || 'No weights logged'}</div>
+          ${s.notes ? `<div class="history-entry-notes">"${s.notes}"</div>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  html += `
+    <div class="history-section">
+      <button class="history-toggle-btn" onclick="toggleHistory('${day}')">
+        <span>📅 Past ${plan.label.toLowerCase()} sessions</span>
+        <span>${histOpen ? '▲' : '▼'}</span>
+      </button>
+      <div class="history-entries ${histOpen ? 'open' : ''}">${histHTML}</div>
+    </div>
+  `;
+
+  document.getElementById('sessionView').innerHTML = html;
+}
+
+function switchDay(day) {
+  state.currentDay = day;
+  save(); renderTabs(); renderSession();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function addSet(mi) {
+  getSession(state.currentDay, todayKey()).machines[mi].sets.push({ weight:'', reps:'', done:false });
+  save(); renderSession();
+}
+function removeLastSet(mi) {
+  const sets = getSession(state.currentDay, todayKey()).machines[mi].sets;
+  if (sets.length > 1) { sets.pop(); save(); renderSession(); }
+}
+function updateSet(mi, si, field, val) {
+  getSession(state.currentDay, todayKey()).machines[mi].sets[si][field] = val; save();
+}
+function toggleDone(mi, si) {
+  const s = getSession(state.currentDay, todayKey()).machines[mi].sets[si];
+  s.done = !s.done; save(); renderSession();
+}
+function updateMachineNote(mi, val) {
+  getSession(state.currentDay, todayKey()).machines[mi].notes = val; save();
+}
+function updateSessionNote(val) {
+  getSession(state.currentDay, todayKey()).notes = val; save();
+}
+function toggleHistory(day) {
+  state.historyOpen[day] = !state.historyOpen[day]; save(); renderSession();
+}
+
+function downloadLog() {
+  const lines = ['MY GYM TRACKER — FULL LOG', 'Exported: ' + new Date().toLocaleString('en-GB'), ''];
+  Object.keys(state.sessions).sort().forEach(k => {
+    const s = state.sessions[k];
+    const plan = PLAN[s.day];
+    const allM = getAllMachines(s.day);
+    lines.push('=== ' + formatDate(s.date) + ' — ' + plan.label.toUpperCase() + ' ===');
+    s.machines.forEach(m => {
+      const mI = allM.find(x => x.id === m.id);
+      const filled = m.sets.filter(x => x.weight || x.reps);
+      if (!filled.length) return;
+      lines.push('  ' + (mI ? mI.name : m.id) + ' [' + (mI ? mI.muscle : '') + ']');
+      filled.forEach((st, i) => {
+        lines.push('    Set ' + (i+1) + ': ' + (st.weight||'?') + 'kg × ' + (st.reps||'?') + ' reps' + (st.done ? ' ✓' : ''));
+      });
+      if (m.notes) lines.push('    Note: ' + m.notes);
+    });
+    if (s.notes) lines.push('  Session: ' + s.notes);
+    lines.push('');
+  });
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'my-gym-log-' + todayKey() + '.txt';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+
+load(); renderTabs(); renderSession();
+</script>
+</body>
+</html>
